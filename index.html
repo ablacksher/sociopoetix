@@ -70,6 +70,11 @@ html,body{margin:0;background:#181818}
 #spa .vid iframe{width:100%;height:100%;border:0;display:block}
 #spa a{color:#9fc0cd}
 #spa .scroll>*{max-width:1280px;margin-left:auto;margin-right:auto}
+#spa .yt>a{display:inline-block;padding:6px 0}
+#spa .cp{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+#spa .cp p{width:100%;color:#cfcfcf}
+#spa .cp input{flex:1;min-width:0;height:40px;padding:0 10px;border:0;border-radius:8px;background:#303030;font-size:16px}
+#spa .cp button{height:40px;padding:0 14px;border-radius:8px;background:#48606a;font-weight:600}
 #spa dl{margin:20px 0 0}
 #spa dt{margin-top:14px;color:#a5a5a5;font-size:13px}
 #spa dd{margin:3px 0 0}
@@ -129,11 +134,23 @@ function pager(){P.textContent="";var n=Math.ceil(list.length/PER_PAGE);if(n<2)r
   for(var i=1;i<=n;i++)if(i==1||i==n||Math.abs(i-page)<=1){if(i-prev>1)P.appendChild(el("span","","\u2026"));add(i,i,i==page,0,"Page "+i);prev=i}
   add("",page+1,0,page==n,"Next page");P.lastChild.appendChild(el("span","w","Next "));P.lastChild.appendChild(document.createTextNode("\u203a"))}
 function only(i,v){sel=[{},{},{},{}];sel[i][v]=1;Q.value="";sync();hide();apply();S.scrollTop=0}
+/* Website builders can block new YouTube tabs from inside an embed. When embedded, open YouTube in the same tab instead;
+   if that is blocked too, show the address with a Copy button. */
+function watch(o){var u=o.id?"https://www.youtube.com/watch?v="+o.id:o.video,w=el("div","yt"),a=el("a","",o.id?"Watch on YouTube":"Watch the video");
+  a.href=u;a.target="_blank";a.rel="noopener";w.appendChild(a);
+  if(window.top!==window)a.onclick=function(e){if(e.ctrlKey||e.metaKey||e.shiftKey)return;e.preventDefault();var gone=false;
+    window.addEventListener("pagehide",function(){gone=true},{once:true});
+    function help(){if(gone||!w.isConnected||w.querySelector(".cp"))return;var d=el("div","cp"),i=el("input"),b=el("button","","Copy link"),m=el("p","","Copy this link and paste it into a new tab.");
+      m.setAttribute("role","status");i.readOnly=true;i.value=u;i.setAttribute("aria-label","Video link");b.type="button";
+      b.onclick=function(){i.focus();i.select();i.setSelectionRange(0,u.length);var ok=false;try{ok=document.execCommand("copy")}catch(x){}m.textContent=ok?"Copied. Paste it into a new tab.":"Press and hold the link to copy it."};
+      d.appendChild(m);d.appendChild(i);d.appendChild(b);w.appendChild(d);b.focus({preventScroll:true});d.scrollIntoView({block:"nearest"})}
+    try{window.top.location.href=u;setTimeout(help,2500)}catch(x){help()}};
+  return w}
 function show(o,from){last=from;B.textContent="";
   var ps=el("div","poets");o.poets.forEach(function(v){var b=el("button","",v);b.type="button";b.title="Show all poems by "+v;b.onclick=function(){only(0,v)};ps.appendChild(b)});B.appendChild(ps);
   B.appendChild(el("h2","",o.title));B.appendChild(el("p","sum",o.sum));
   if(o.id){var w=el("div","vid"),f=el("iframe");f.title="Video: "+o.title;f.allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen";f.allowFullscreen=true;f.referrerPolicy="strict-origin-when-cross-origin";f.src="https://www.youtube.com/embed/"+o.id;w.appendChild(f);B.appendChild(w)}
-  if(!o.id&&/^https?:\/\//i.test(o.video)){var a=el("a","","Watch the video");a.href=o.video;a.target="_blank";a.rel="noopener";B.appendChild(a)}
+  if(o.id||/^https?:\/\//i.test(o.video))B.appendChild(watch(o));
   var L=el("dl");GROUPS.slice(1).forEach(function(g,i){if(!o[g[1]].length)return;L.appendChild(el("dt","",["Themes","Topics","Keywords"][i]));var d=el("dd","tags");o[g[1]].forEach(function(v){var b=el("button","",v);b.type="button";b.onclick=function(){only(i+1,v)};d.appendChild(b)});L.appendChild(d)});
   if(o.pub){L.appendChild(el("dt","","Publisher"));L.appendChild(el("dd","",o.pub))}
   B.appendChild(L);M.hidden=false;S.inert=P.inert=true;B.scrollTop=0;$(".x").focus({preventScroll:true})}
